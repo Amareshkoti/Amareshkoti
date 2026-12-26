@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "23 1 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["studio/**", ".github/workflows/heatmap.yml"]
 
 permissions:
   contents: write
