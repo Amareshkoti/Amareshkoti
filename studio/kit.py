@@ -136,9 +136,10 @@ def poly(points, close=True):
     return "M" + "L".join(f"{n(x)} {n(y)}" for x, y in points) + ("Z" if close else "")
 
 
-def save(name, w, h, body, defs="", css="", title=""):
+def save(name, w, h, body, defs="", css="", title="", page=False):
+    size = f'width="100%" height="100%" style="background:{ABYSS}"' if page else f'width="{w}" height="{h}" role="img"'
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" {size}>'
         f"<title>{title}</title><style>{css}"
         "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>"
         f"<defs>{defs}</defs>{body}</svg>"

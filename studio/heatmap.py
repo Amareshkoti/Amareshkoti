@@ -107,9 +107,54 @@ def plate(year, days):
     return f"{year}: {total}"
 
 
-# The anchor sits at the end of README.md: GitHub loads its own calendar too late to be a link target.
-def link(start, end, label, image, w, h):
-    url = f"https://github.com/{USER}?tab=overview&from={start}&to={end}#user-content-calendar"
+def year_view(year, days, today, years):
+    """A standalone page: opened directly, an SVG can react to the pointer with CSS alone."""
+    w, h, cell, step = 1200, 836, 28, 32
+    streets = ""
+    for half in (0, 1):
+        months = range(1 + 6 * half, 7 + 6 * half)
+        spans = [(date(year, m, 1).isoweekday() % 7, calendar.monthrange(year, m)[1]) for m in months]
+        widths = [(first + length + 6) // 7 * step + 14 for first, length in spans]
+        x, y = (w - sum(widths)) / 2, 214 + half * 288
+        for m, (first, length), span in zip(months, spans, widths):
+            windows = ""
+            for d in range(1, length + 1):
+                when = date(year, m, d)
+                if when > today:
+                    continue
+                slot, (level, count) = first + d - 1, days[when]
+                told = f"{count:,} contribution{'' if count == 1 else 's'} on {when:%A}, {d} {when:%B %Y}"
+                windows += (
+                    f'<g class="day"><rect x="{x + 9 + slot // 7 * step:.0f}" y="{y + 9 + slot % 7 * step}" width="{cell}" height="{cell}" rx="5" fill="{LEVELS[level]}"/>'
+                    f'<text x="600" y="168">{told}</text></g>'
+                )
+            streets += (
+                f'<g id="m{m:02}" class="month"><path class="wall" d="M{x + 1:.0f} {y}h{span - 2}v{7 * step + 44}h{2 - span}z"/>{windows}'
+                + text(calendar.month_name[m], x + span / 2, y + 7 * step + 31, 21, "bold", "#E9DDFF", "middle") + "</g>"
+            )
+            x += span
+    total = f"{sum(c for _, c in days.values()):,} contributions"
+    tabs = "".join(
+        f'<a href="days-{y}.svg"><rect x="{744 + i * 104}" y="38" width="94" height="48" rx="6" fill="{VIOLET if y == year else "#0E0628"}" stroke="{VIOLET}" stroke-width="2"/>'
+        + text(str(y), 791 + i * 104, 71, 24, "bold", "#fff", "middle") + "</a>"
+        for i, y in enumerate(sorted(years)[-4:])
+    )
+    body = (
+        neon(str(year), 44, 84, 58, color=MAGENTA, spread=0.6) + text(total, 72 + width(str(year), 58, "title"), 82, 30, "bold") + tabs
+        + '<rect x="44" y="124" width="1112" height="66" rx="8" fill="#0E0628"/>'
+        + text("Point at any day, or tap it", 600, 166, 27, "body", MUTED, "middle", attrs='class="ask"') + streets
+        + f'<a href="https://github.com/{USER}">' + text(f"Back to {USER} on GitHub", 600, 814, 21, "bold", CYAN, "middle") + "</a>"
+    )
+    css = (
+        "text{display:none;font:600 27px system-ui,sans-serif;fill:#fff;text-anchor:middle}.day:hover text{display:block}"
+        ".day:hover rect{stroke:#fff;stroke-width:3}.wall{fill:#0E0628;stroke:#3D2486;stroke-width:2}"
+        "svg:has(.day:hover) .ask{display:none}.month:target .wall{stroke:#29F0FF;stroke-width:3}a{cursor:pointer}a:hover{opacity:.8}"
+    )
+    save(f"heatmap/days-{year}.svg", w, h, body, "", css, f"{year}: {total}", page=True)
+
+
+def link(year, anchor, label, image, w, h):
+    url = f"https://raw.githubusercontent.com/{USER}/{USER}/main/assets/heatmap/days-{year}.svg{anchor}"
     return f'<a href="{url}" title="{label}"><img src="./assets/heatmap/{image}.svg" width="{w}" height="{h}" alt="{label}" title="{label}"></a>'
 
 
@@ -118,12 +163,12 @@ def build(today):
     years = {y: fetch(y) for y in range(today.year, FIRST_YEAR - 1, -1)}
     rows = []
     for year, days in years.items():
-        rows.append(link(f"{year}-01-01", f"{year}-12-31", plate(year, days), year, 820, 46))
+        year_view(year, days, today, years)
+        rows.append(link(year, "", plate(year, days), year, 820, 46))
         street = []
         for month in range(1, 13 if year < today.year else today.month + 1):
             w, h, label = building(year, month, days, today)
-            end = f"{year}-{month:02}-{calendar.monthrange(year, month)[1]}"
-            street.append((w, link(f"{year}-{month:02}-01", end, label, f"{year}-{month:02}", w, h)))
+            street.append((w, link(year, f"#m{month:02}", label, f"{year}-{month:02}", w, h)))
         assert sum(w for w, _ in street) <= 824, "a year must fit on one line of the profile column"
         rows.append("".join(a for _, a in street))
     block = '<div align="center">\n\n' + "<br>\n".join(rows) + "\n\n</div>"
