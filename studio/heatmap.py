@@ -6,7 +6,6 @@ the block between the heatmap markers in ../README.md.
 import calendar
 import re
 import shutil
-import urllib.request
 from collections import defaultdict
 from datetime import date
 from html.parser import HTMLParser
@@ -43,9 +42,8 @@ class Calendar(HTMLParser):
 
 def fetch(year):
     url = f"https://github.com/users/{USER}/contributions?from={year}-01-01&to={year}-12-31"
-    with urllib.request.urlopen(url, timeout=30) as r:
-        page = Calendar()
-        page.feed(r.read().decode())
+    page = Calendar()
+    page.feed(download(url).decode())
     days = {d: v for d, v in page.days().items() if d.year == year}
     if len(days) < 365 or any(level and not count for level, count in days.values()):
         raise RuntimeError(f"GitHub's calendar markup for {year} was not understood; keeping the old heatmap")

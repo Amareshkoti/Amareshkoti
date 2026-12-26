@@ -16,12 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install uharfbuzz==0.57.0 numpy
-      - run: python studio/heatmap.py
+      - name: Draw the heatmap
+        run: |
+          python studio/heatmap.py 2> error.log || {
+            cat error.log
+            echo "::error::$(tail -n 1 error.log)"
+            exit 1
+          }
       - name: Save the new heatmap
         run: |
           git config user.name "github-actions[bot]"

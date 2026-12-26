@@ -1,6 +1,7 @@
 """Drawing kit: outlined text, glow, and a small spiking-network simulation."""
 import math
 import random
+import time
 import urllib.request
 from functools import lru_cache
 from pathlib import Path
@@ -27,12 +28,24 @@ FONTS = {
 }
 
 
+def download(url, waits=(5, 20, 60)):
+    for wait in (*waits, None):
+        try:
+            with urllib.request.urlopen(url, timeout=30) as r:
+                return r.read()
+        except OSError as e:
+            if wait is None:
+                raise
+            print(f"::warning::{url} failed ({e}), retrying in {wait}s")
+            time.sleep(wait)
+
+
 @lru_cache
 def font(name):
     path = FONT_DIR / Path(FONTS[name]).name
     if not path.exists():
         FONT_DIR.mkdir(exist_ok=True)
-        urllib.request.urlretrieve(GOOGLE_FONTS + FONTS[name], path)
+        path.write_bytes(download(GOOGLE_FONTS + FONTS[name]))
     face = hb.Face(hb.Blob.from_file_path(str(path)))
     return hb.Font(face), face.upem
 
