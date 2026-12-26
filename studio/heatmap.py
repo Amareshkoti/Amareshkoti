@@ -110,7 +110,7 @@ def plate(year, days):
 
 
 def link(start, end, label, image, w):
-    url = f"https://github.com/{USER}?tab=overview&from={start}&to={end}"
+    url = f"https://github.com/{USER}?tab=overview&from={start}&to={end}#js-contribution-activity"
     return f'<a href="{url}" title="{label}"><img src="./assets/heatmap/{image}.svg" width="{w}" alt="{label}" title="{label}"></a>'
 
 
