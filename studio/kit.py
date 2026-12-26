@@ -124,14 +124,15 @@ def poly(points, close=True):
 
 
 def save(name, w, h, body, defs="", css="", title=""):
-    OUT.mkdir(exist_ok=True)
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img">'
         f"<title>{title}</title><style>{css}"
         "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>"
         f"<defs>{defs}</defs>{body}</svg>"
     )
-    (OUT / name).write_text(svg, encoding="utf-8")
+    path = OUT / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(svg, encoding="utf-8", newline="\n")
     print(f"{name:18} {len(svg.encode()) / 1024:7.1f} KB")
 
 
