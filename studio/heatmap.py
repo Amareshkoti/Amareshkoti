@@ -84,7 +84,7 @@ def building(year, month, days, today):
     css = ".on{animation:on .5s ease-out both}@keyframes on{from{opacity:.12}}"
     label = summary(year, month, days)
     save(f"heatmap/{year}-{month:02}.svg", w, h, body, "", css, label)
-    return w, label
+    return w, h, label
 
 
 def summary(year, month, days):
@@ -107,9 +107,10 @@ def plate(year, days):
     return f"{year}: {total}"
 
 
-def link(start, end, label, image, w):
-    url = f"https://github.com/{USER}?tab=overview&from={start}&to={end}#js-contribution-activity"
-    return f'<a href="{url}" title="{label}"><img src="./assets/heatmap/{image}.svg" width="{w}" alt="{label}" title="{label}"></a>'
+# The anchor sits at the end of README.md: GitHub loads its own calendar too late to be a link target.
+def link(start, end, label, image, w, h):
+    url = f"https://github.com/{USER}?tab=overview&from={start}&to={end}#user-content-calendar"
+    return f'<a href="{url}" title="{label}"><img src="./assets/heatmap/{image}.svg" width="{w}" height="{h}" alt="{label}" title="{label}"></a>'
 
 
 def build(today):
@@ -117,12 +118,12 @@ def build(today):
     years = {y: fetch(y) for y in range(today.year, FIRST_YEAR - 1, -1)}
     rows = []
     for year, days in years.items():
-        rows.append(link(f"{year}-01-01", f"{year}-12-31", plate(year, days), year, 820))
+        rows.append(link(f"{year}-01-01", f"{year}-12-31", plate(year, days), year, 820, 46))
         street = []
         for month in range(1, 13 if year < today.year else today.month + 1):
-            w, label = building(year, month, days, today)
+            w, h, label = building(year, month, days, today)
             end = f"{year}-{month:02}-{calendar.monthrange(year, month)[1]}"
-            street.append((w, link(f"{year}-{month:02}-01", end, label, f"{year}-{month:02}", w)))
+            street.append((w, link(f"{year}-{month:02}-01", end, label, f"{year}-{month:02}", w, h)))
         assert sum(w for w, _ in street) <= 824, "a year must fit on one line of the profile column"
         rows.append("".join(a for _, a in street))
     block = '<div align="center">\n\n' + "<br>\n".join(rows) + "\n\n</div>"
